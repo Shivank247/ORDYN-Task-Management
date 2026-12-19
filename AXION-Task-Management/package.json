@@ -1,0 +1,9 @@
+{
+  "name": "axion-task-management",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "description": "AXION \u2014 Task Management Application (structure-only scaffold)"
+}

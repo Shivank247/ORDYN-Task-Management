@@ -1,0 +1,275 @@
+AXION-Task-Management/
+├── .github/
+│   └── workflows/
+│       └── .gitkeep
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   │   ├── cors.ts
+│   │   │   ├── database.ts
+│   │   │   ├── env.ts
+│   │   │   ├── logger.ts
+│   │   │   └── security.ts
+│   │   ├── jobs/
+│   │   │   ├── recurring-tasks.job.ts
+│   │   │   └── reminders.job.ts
+│   │   ├── middleware/
+│   │   │   ├── authenticate.ts
+│   │   │   ├── authorizeWorkspace.ts
+│   │   │   ├── csrf.ts
+│   │   │   ├── errorHandler.ts
+│   │   │   ├── notFound.ts
+│   │   │   ├── rateLimit.ts
+│   │   │   └── validate.ts
+│   │   ├── modules/
+│   │   │   ├── analytics/
+│   │   │   │   ├── analytics.routes.ts
+│   │   │   │   └── analytics.service.ts
+│   │   │   ├── assistant/
+│   │   │   │   ├── ai-provider.ts
+│   │   │   │   ├── assistant.routes.ts
+│   │   │   │   ├── assistant.schema.ts
+│   │   │   │   ├── assistant.service.ts
+│   │   │   │   ├── task-breakdown.service.ts
+│   │   │   │   └── task-parser.service.ts
+│   │   │   ├── audit/
+│   │   │   │   └── audit.service.ts
+│   │   │   ├── auth/
+│   │   │   │   ├── auth.controller.ts
+│   │   │   │   ├── auth.routes.ts
+│   │   │   │   ├── auth.schema.ts
+│   │   │   │   ├── auth.service.ts
+│   │   │   │   ├── email-verification.service.ts
+│   │   │   │   ├── password-reset.service.ts
+│   │   │   │   └── session.service.ts
+│   │   │   ├── collaboration/
+│   │   │   │   ├── activity.service.ts
+│   │   │   │   ├── comments.routes.ts
+│   │   │   │   ├── comments.schema.ts
+│   │   │   │   └── comments.service.ts
+│   │   │   ├── focus/
+│   │   │   │   ├── focus.routes.ts
+│   │   │   │   ├── focus.schema.ts
+│   │   │   │   └── focus.service.ts
+│   │   │   ├── notifications/
+│   │   │   │   ├── notifications.routes.ts
+│   │   │   │   ├── notifications.schema.ts
+│   │   │   │   ├── notifications.service.ts
+│   │   │   │   ├── reminders.service.ts
+│   │   │   │   └── web-push.service.ts
+│   │   │   ├── planner/
+│   │   │   │   ├── deadline-collision.engine.ts
+│   │   │   │   ├── planner.controller.ts
+│   │   │   │   ├── planner.routes.ts
+│   │   │   │   ├── planner.schema.ts
+│   │   │   │   ├── prioritization.engine.ts
+│   │   │   │   ├── reschedule.engine.ts
+│   │   │   │   ├── scheduling.engine.ts
+│   │   │   │   └── task-health.engine.ts
+│   │   │   ├── tasks/
+│   │   │   │   ├── attachments.service.ts
+│   │   │   │   ├── dependencies.service.ts
+│   │   │   │   ├── recurrence.service.ts
+│   │   │   │   ├── subtasks.service.ts
+│   │   │   │   ├── tasks.controller.ts
+│   │   │   │   ├── tasks.repository.ts
+│   │   │   │   ├── tasks.routes.ts
+│   │   │   │   ├── tasks.schema.ts
+│   │   │   │   └── tasks.service.ts
+│   │   │   ├── users/
+│   │   │   │   ├── users.controller.ts
+│   │   │   │   ├── users.routes.ts
+│   │   │   │   ├── users.schema.ts
+│   │   │   │   └── users.service.ts
+│   │   │   └── workspaces/
+│   │   │       ├── invitations.service.ts
+│   │   │       ├── members.service.ts
+│   │   │       ├── workspaces.controller.ts
+│   │   │       ├── workspaces.routes.ts
+│   │   │       ├── workspaces.schema.ts
+│   │   │       └── workspaces.service.ts
+│   │   ├── realtime/
+│   │   │   ├── auth.ts
+│   │   │   ├── socket.ts
+│   │   │   └── workspace.events.ts
+│   │   ├── routes/
+│   │   │   └── index.ts
+│   │   ├── services/
+│   │   │   ├── email.service.ts
+│   │   │   └── file-storage.service.ts
+│   │   ├── types/
+│   │   │   └── express.d.ts
+│   │   ├── utils/
+│   │   │   ├── errors.ts
+│   │   │   ├── password.ts
+│   │   │   └── tokens.ts
+│   │   ├── app.ts
+│   │   └── server.ts
+│   ├── tests/
+│   │   ├── integration/
+│   │   │   └── .gitkeep
+│   │   ├── security/
+│   │   │   └── .gitkeep
+│   │   └── unit/
+│   │       └── .gitkeep
+│   ├── .env.example
+│   ├── package.json
+│   └── tsconfig.json
+├── database/
+│   ├── prisma/
+│   │   ├── migrations/
+│   │   │   └── .gitkeep
+│   │   └── schema.prisma
+│   └── README.md
+├── docs/
+│   ├── API_CONTRACT.md
+│   ├── ARCHITECTURE.md
+│   ├── DATABASE_SCHEMA.md
+│   ├── DEPLOYMENT.md
+│   ├── DEVELOPMENT_ROADMAP.md
+│   ├── PROJECT_BLUEPRINT.md
+│   ├── REQUIREMENTS.md
+│   ├── SECURITY_CHECKLIST.md
+│   ├── TEST_PLAN.md
+│   └── UI_UX_GUIDELINES.md
+├── frontend/
+│   ├── public/
+│   │   └── .gitkeep
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── providers.tsx
+│   │   │   ├── queryClient.ts
+│   │   │   └── router.tsx
+│   │   ├── assets/
+│   │   │   └── .gitkeep
+│   │   ├── components/
+│   │   │   ├── common/
+│   │   │   │   ├── EmptyState.tsx
+│   │   │   │   ├── ErrorBoundary.tsx
+│   │   │   │   ├── LoadingState.tsx
+│   │   │   │   └── ProtectedRoute.tsx
+│   │   │   ├── navigation/
+│   │   │   │   ├── CommandPalette.tsx
+│   │   │   │   ├── MobileNav.tsx
+│   │   │   │   ├── Sidebar.tsx
+│   │   │   │   └── Topbar.tsx
+│   │   │   └── ui/
+│   │   │       └── .gitkeep
+│   │   ├── features/
+│   │   │   ├── analytics/
+│   │   │   │   ├── analyticsApi.ts
+│   │   │   │   ├── AnalyticsPage.tsx
+│   │   │   │   ├── CompletionTrends.tsx
+│   │   │   │   └── WorkloadChart.tsx
+│   │   │   ├── assistant/
+│   │   │   │   ├── assistantApi.ts
+│   │   │   │   ├── AssistantPage.tsx
+│   │   │   │   ├── NaturalLanguageTaskForm.tsx
+│   │   │   │   ├── TaskBreakdown.tsx
+│   │   │   │   └── VoiceTaskInput.tsx
+│   │   │   ├── auth/
+│   │   │   │   ├── authApi.ts
+│   │   │   │   ├── authStore.ts
+│   │   │   │   ├── ForgotPasswordPage.tsx
+│   │   │   │   ├── LoginPage.tsx
+│   │   │   │   ├── RegisterPage.tsx
+│   │   │   │   ├── ResetPasswordPage.tsx
+│   │   │   │   └── VerifyEmailPage.tsx
+│   │   │   ├── collaboration/
+│   │   │   │   ├── ActivityFeed.tsx
+│   │   │   │   ├── collaborationApi.ts
+│   │   │   │   └── TaskComments.tsx
+│   │   │   ├── dashboard/
+│   │   │   │   ├── DashboardPage.tsx
+│   │   │   │   ├── ProductivityChart.tsx
+│   │   │   │   └── TaskSummary.tsx
+│   │   │   ├── focus/
+│   │   │   │   ├── focusApi.ts
+│   │   │   │   ├── FocusHistory.tsx
+│   │   │   │   ├── FocusPage.tsx
+│   │   │   │   └── FocusTimer.tsx
+│   │   │   ├── landing/
+│   │   │   │   └── LandingPage.tsx
+│   │   │   ├── notifications/
+│   │   │   │   ├── NotificationCenter.tsx
+│   │   │   │   ├── notificationsApi.ts
+│   │   │   │   └── ReminderSettings.tsx
+│   │   │   ├── planner/
+│   │   │   │   ├── DailySchedule.tsx
+│   │   │   │   ├── DeadlineCollisionPanel.tsx
+│   │   │   │   ├── DependencyMap.tsx
+│   │   │   │   ├── plannerApi.ts
+│   │   │   │   ├── PlannerPage.tsx
+│   │   │   │   ├── PriorityRecommendations.tsx
+│   │   │   │   ├── RescheduleDialog.tsx
+│   │   │   │   └── TaskHealthPanel.tsx
+│   │   │   ├── settings/
+│   │   │   │   ├── AppearanceSettings.tsx
+│   │   │   │   ├── ProfileSettings.tsx
+│   │   │   │   ├── SecuritySettings.tsx
+│   │   │   │   ├── settingsApi.ts
+│   │   │   │   └── SettingsPage.tsx
+│   │   │   ├── tasks/
+│   │   │   │   ├── ArchivePage.tsx
+│   │   │   │   ├── RecurringTaskForm.tsx
+│   │   │   │   ├── SubtaskChecklist.tsx
+│   │   │   │   ├── TaskAttachments.tsx
+│   │   │   │   ├── TaskDetails.tsx
+│   │   │   │   ├── TaskFilters.tsx
+│   │   │   │   ├── TaskForm.tsx
+│   │   │   │   ├── TaskHistory.tsx
+│   │   │   │   ├── tasksApi.ts
+│   │   │   │   ├── TasksPage.tsx
+│   │   │   │   └── types.ts
+│   │   │   ├── views/
+│   │   │   │   ├── CalendarView.tsx
+│   │   │   │   ├── KanbanBoard.tsx
+│   │   │   │   ├── ListView.tsx
+│   │   │   │   └── TimelineView.tsx
+│   │   │   └── workspaces/
+│   │   │       ├── InviteMemberDialog.tsx
+│   │   │       ├── MemberManagement.tsx
+│   │   │       ├── workspacesApi.ts
+│   │   │       ├── WorkspacesPage.tsx
+│   │   │       └── WorkspaceSwitcher.tsx
+│   │   ├── hooks/
+│   │   │   ├── useDebounce.ts
+│   │   │   └── useMediaQuery.ts
+│   │   ├── layouts/
+│   │   │   ├── AuthLayout.tsx
+│   │   │   ├── PublicLayout.tsx
+│   │   │   └── WorkspaceLayout.tsx
+│   │   ├── lib/
+│   │   │   ├── formatters.ts
+│   │   │   ├── http.ts
+│   │   │   └── socket.ts
+│   │   ├── stores/
+│   │   │   └── uiStore.ts
+│   │   ├── styles/
+│   │   │   ├── globals.css
+│   │   │   └── themes.css
+│   │   ├── types/
+│   │   │   └── api.ts
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── tests/
+│   │   ├── components/
+│   │   │   └── .gitkeep
+│   │   └── unit/
+│   │       └── .gitkeep
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── scripts/
+│   └── .gitkeep
+├── tests/
+│   ├── e2e/
+│   │   └── .gitkeep
+│   └── fixtures/
+│       └── .gitkeep
+├── .gitignore
+├── FOLDER_STRUCTURE.txt
+├── package.json
+└── README.md
