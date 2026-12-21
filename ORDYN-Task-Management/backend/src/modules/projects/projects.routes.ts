@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { PrismaClient } from "@prisma/client";
+import { z } from "zod";
+import { authenticate } from "../../middleware/authenticate.js";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { requireWorkspace } from "../../middleware/workspaceAuth.js";
+import { uuid, ParameterError } from "../../lib/params.js";
+const prisma=new PrismaClient(),router=Router(),schema=z.object({name:z.string().trim().min(1).max(160)});router.use(authenticate,csrfProtection);
+router.get("/",requireWorkspace(),async(req,res,next)=>{try{if(!req.workspace)return res.status(403).json({error:{code:"WORKSPACE_FORBIDDEN",message:"Workspace access denied"}});res.json({data:await prisma.project.findMany({where:{workspaceId:req.workspace.id}})})}catch(e){next(e)}});
+router.post("/",requireWorkspace("MEMBER"),async(req,res,next)=>{try{res.status(201).json({data:await prisma.project.create({data:{...schema.parse(req.body),workspaceId:req.workspace!.id}})})}catch(e){next(e)}});
+router.get("/:projectId",requireWorkspace(),async(req,res,next)=>{try{const id=uuid(req.params.projectId,"projectId");const data=await prisma.project.findFirst({where:{id,workspaceId:req.workspace!.id}});if(!data)return res.status(404).end();res.json({data})}catch(e){next(e)}});
+router.patch("/:projectId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const id=uuid(req.params.projectId,"projectId");const r=await prisma.project.updateMany({where:{id,workspaceId:req.workspace!.id},data:schema.partial().parse(req.body)});res.status(r.count?204:404).end()}catch(e){next(e)}});
+router.delete("/:projectId",requireWorkspace("ADMIN"),async(req,res,next)=>{try{const id=uuid(req.params.projectId,"projectId");const r=await prisma.project.deleteMany({where:{id,workspaceId:req.workspace!.id}});res.status(r.count?204:404).end()}catch(e){next(e)}});
+router.use((e:unknown,_req:any,res:any,next:any)=>e instanceof ParameterError?res.status(400).json({error:{code:"INVALID_PARAMETER",message:e.message}}):next(e));export default router;

@@ -1,0 +1,3 @@
+import {describe,expect,it} from "vitest";
+import {layoutNetwork} from "./network-layout";
+describe("dependency graph layout",()=>{it("places successors after all prerequisites",()=>{const nodes=["a","b","c"].map(id=>({id,title:id,status:"TODO",blocked:false}));const result=layoutNetwork(nodes,[{predecessorId:"a",successorId:"b"},{predecessorId:"b",successorId:"c"}]);expect(result.map(n=>n.position.x)).toEqual([0,260,520])});it("keeps unexpected cycles and disconnected tasks visible",()=>{const nodes=["a","b","c"].map(id=>({id,title:id,status:"TODO",blocked:false}));expect(layoutNetwork(nodes,[{predecessorId:"a",successorId:"b"},{predecessorId:"b",successorId:"a"}])).toHaveLength(3)})});

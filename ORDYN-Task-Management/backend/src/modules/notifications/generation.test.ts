@@ -1,0 +1,4 @@
+import { describe,it,expect } from "vitest";
+import { shouldNotifyAssignment,shouldNotifyWorkspace } from "./generation.js";
+describe("assignment notification policy",()=>{it("notifies a newly assigned member",()=>expect(shouldNotifyAssignment("actor","recipient")).toBe(true));it("notifies a new assignee on reassignment",()=>expect(shouldNotifyAssignment("actor","new","old")).toBe(true));it("does not notify the actor, an unchanged assignee, or an unassignment",()=>{expect(shouldNotifyAssignment("actor","actor")).toBe(false);expect(shouldNotifyAssignment("actor","same","same")).toBe(false);expect(shouldNotifyAssignment("actor",null,"old")).toBe(false)})});
+describe("workspace notification policy",()=>{it("excludes self and disabled recipients",()=>{expect(shouldNotifyWorkspace("actor","actor",true)).toBe(false);expect(shouldNotifyWorkspace("actor","member",false)).toBe(false);expect(shouldNotifyWorkspace("actor","member",true)).toBe(true)})});

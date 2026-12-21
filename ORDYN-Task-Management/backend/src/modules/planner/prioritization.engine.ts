@@ -1,1 +1,5 @@
-// Planned module: prioritization engine. Implementation pending.
+export interface PriorityInput { id:string; priority:"LOW"|"MEDIUM"|"HIGH"|"URGENT"; status:string; dueAt:Date|null; estimatedMinutes:number|null; blocked:boolean; downstreamCount:number }
+export function prioritize(tasks:PriorityInput[], now:Date=new Date()) {
+ const weights={LOW:0,MEDIUM:10,HIGH:20,URGENT:30};
+ return tasks.filter(t=>t.status!=="COMPLETED"&&t.status!=="ARCHIVED").map(t=>{let score=weights[t.priority];const reasons=[`${t.priority.toLowerCase()} priority`];if(t.dueAt){const hours=(t.dueAt.getTime()-now.getTime())/3600000;if(hours<0){score+=40;reasons.push("overdue")}else if(hours<=24){score+=25;reasons.push("due within 24 hours")}else if(hours<=72){score+=10;reasons.push("due within 72 hours")}}if(t.estimatedMinutes!==null&&t.estimatedMinutes<=60){score+=5;reasons.push("estimated effort at most one hour")}if(t.downstreamCount){score+=Math.min(t.downstreamCount*5,20);reasons.push(`${t.downstreamCount} dependent tasks`)}if(t.blocked)reasons.push("blocked by unfinished dependency");return {taskId:t.id,score,reasons,blocked:t.blocked}}).sort((a,b)=>Number(a.blocked)-Number(b.blocked)||b.score-a.score||a.taskId.localeCompare(b.taskId));
+}

@@ -1,0 +1,15 @@
+import { Router } from "express";
+import { PrismaClient } from "@prisma/client";
+import { z } from "zod";
+import { authenticate } from "../../middleware/authenticate.js";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { requireWorkspace } from "../../middleware/workspaceAuth.js";
+import { uuid } from "../../lib/params.js";
+import { publishWorkspace } from "../../realtime/events.js";
+const prisma=new PrismaClient(),router=Router();router.use(authenticate,csrfProtection);const schema=z.object({name:z.string().trim().min(1).max(80),color:z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional()});
+router.get("/",requireWorkspace(),async(req,res,next)=>{try{res.json({data:await prisma.label.findMany({where:{workspaceId:req.workspace!.id},orderBy:{name:"asc"}})})}catch(e){next(e)}});
+router.post("/",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const data=await prisma.label.create({data:{...schema.parse(req.body),workspaceId:req.workspace!.id}});void publishWorkspace(req.workspace!.id,"label:changed",{labelId:data.id});res.status(201).json({data})}catch(e){next(e)}});
+router.patch("/:labelId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const id=uuid(req.params.labelId,"labelId");const r=await prisma.label.updateMany({where:{id,workspaceId:req.workspace!.id},data:schema.partial().parse(req.body)});if(r.count)void publishWorkspace(req.workspace!.id,"label:changed",{labelId:id});res.status(r.count?204:404).end()}catch(e){next(e)}});
+router.delete("/:labelId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const id=uuid(req.params.labelId,"labelId");const r=await prisma.label.deleteMany({where:{id,workspaceId:req.workspace!.id}});if(r.count)void publishWorkspace(req.workspace!.id,"label:changed",{labelId:id});res.status(r.count?204:404).end()}catch(e){next(e)}});
+router.post("/:taskId/labels/:labelId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId"),labelId=uuid(req.params.labelId,"labelId"),workspaceId=req.workspace!.id;const [task,label]=await Promise.all([prisma.task.findFirst({where:{id:taskId,workspaceId}}),prisma.label.findFirst({where:{id:labelId,workspaceId}})]);if(!task||!label)return res.status(404).end();const result=await prisma.taskLabel.createMany({data:[{taskId,labelId}],skipDuplicates:true});if(result.count)void publishWorkspace(workspaceId,"task:labels-changed",{taskId});res.status(204).end()}catch(e){next(e)}});
+router.delete("/:taskId/labels/:labelId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId"),labelId=uuid(req.params.labelId,"labelId");const task=await prisma.task.findFirst({where:{id:taskId,workspaceId:req.workspace!.id}});if(!task)return res.status(404).end();const result=await prisma.taskLabel.deleteMany({where:{taskId,labelId}});if(result.count)void publishWorkspace(req.workspace!.id,"task:labels-changed",{taskId});res.status(204).end()}catch(e){next(e)}});export default router;

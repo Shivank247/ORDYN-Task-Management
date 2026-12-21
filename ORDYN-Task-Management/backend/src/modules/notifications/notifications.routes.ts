@@ -1,1 +1,16 @@
-// Planned module: notifications routes. Implementation pending.
+import { Router,type Request,type Response,type NextFunction } from "express";
+import { PrismaClient } from "@prisma/client";
+import { authenticate } from "../../middleware/authenticate.js";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { uuid,ParameterError } from "../../lib/params.js";
+import { z,ZodError } from "zod";
+import { publishUser } from "../../realtime/events.js";
+const router=Router(),db=new PrismaClient();router.use(authenticate);
+router.get("/",async(req,res,next)=>{try{const input=z.object({limit:z.coerce.number().int().min(1).max(100).default(50),cursor:z.string().uuid().optional()}).parse(req.query),userId=req.auth!.userId;if(input.cursor&&!await db.notification.findFirst({where:{id:input.cursor,userId},select:{id:true}}))return res.status(400).json({error:{code:"INVALID_CURSOR",message:"Invalid notification cursor."}});const rows=await db.notification.findMany({where:{userId},orderBy:[{createdAt:"desc"},{id:"desc"}],take:input.limit+1,...(input.cursor?{cursor:{id:input.cursor},skip:1}:{})});const data=rows.slice(0,input.limit);res.json({data,nextCursor:rows.length>input.limit?data[data.length-1]?.id??null:null})}catch(e){next(e)}});
+router.get("/unread-count",async(req,res,next)=>{try{res.json({count:await db.notification.count({where:{userId:req.auth!.userId,readAt:null}})})}catch(e){next(e)}});
+router.get("/preferences",async(req,res,next)=>{try{const settings=await db.userSettings.findUnique({where:{userId:req.auth!.userId},select:{notificationsEnabled:true}});res.json({notificationsEnabled:settings?.notificationsEnabled??true})}catch(e){next(e)}});
+router.put("/preferences",csrfProtection,async(req,res,next)=>{try{const input=z.object({notificationsEnabled:z.boolean()}).parse(req.body);const data=await db.userSettings.upsert({where:{userId:req.auth!.userId},create:{userId:req.auth!.userId,...input},update:input,select:{notificationsEnabled:true}});res.json(data)}catch(e){next(e)}});
+router.post("/read-all",csrfProtection,async(req,res,next)=>{try{const userId=req.auth!.userId;const result=await db.notification.updateMany({where:{userId,readAt:null},data:{readAt:new Date()}});if(result.count)void publishUser(userId,"notification:read-all",{});res.status(204).end()}catch(e){next(e)}});
+router.post("/:notificationId/read",csrfProtection,async(req,res,next)=>{try{const id=uuid(req.params.notificationId,"notificationId"),userId=req.auth!.userId;const result=await db.notification.updateMany({where:{id,userId},data:{readAt:new Date()}});if(result.count)void publishUser(userId,"notification:read",{notificationId:id});res.status(result.count?204:404).end()}catch(e){next(e)}});
+router.delete("/:notificationId",csrfProtection,async(req,res,next)=>{try{const id=uuid(req.params.notificationId,"notificationId"),userId=req.auth!.userId;const result=await db.notification.deleteMany({where:{id,userId}});if(result.count)void publishUser(userId,"notification:deleted",{notificationId:id});res.status(result.count?204:404).end()}catch(e){next(e)}});
+router.use((e:unknown,_req:Request,res:Response,next:NextFunction)=>{if(e instanceof ParameterError||e instanceof ZodError)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Invalid notification request"}});next(e)});export default router;

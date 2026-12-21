@@ -1,1 +1,3 @@
-// Planned module: scheduling engine. Implementation pending.
+export interface Interval { start:Date; end:Date }
+export function overlap(a:Interval,b:Interval){return a.start<b.end&&b.start<a.end}
+export function capacity(working:Interval,blocks:Interval[]){if(working.end<=working.start)throw new Error("Invalid working interval");const intervals=blocks.map(b=>({start:Math.max(+working.start,+b.start),end:Math.min(+working.end,+b.end)})).filter(b=>b.end>b.start).sort((a,b)=>a.start-b.start);let used=0,last=+working.start;for(const b of intervals){used+=Math.max(0,b.end-Math.max(last,b.start));last=Math.max(last,b.end)}return {workingMinutes:(+working.end-+working.start)/60000,occupiedMinutes:used/60000,remainingMinutes:(+working.end-+working.start-used)/60000}}

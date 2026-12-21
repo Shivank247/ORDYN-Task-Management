@@ -1,0 +1,13 @@
+import { Router,type Request,type Response,type NextFunction } from "express";
+import { PrismaClient } from "@prisma/client";
+import { ZodError } from "zod";
+import { authenticate } from "../../middleware/authenticate.js";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { profileUpdate,settingsUpdate } from "./settings.schema.js";
+const router=Router(),db=new PrismaClient();
+router.use(authenticate);
+router.get("/",async(req,res,next)=>{try{const user=await db.user.findUnique({where:{id:req.auth!.userId},select:{id:true,email:true,displayName:true,emailVerifiedAt:true,settings:{select:{theme:true,timezone:true,notificationsEnabled:true}}}});if(!user)return res.status(404).end();res.json({user,settings:user.settings??{theme:"system",timezone:"UTC",notificationsEnabled:true}})}catch(e){next(e)}});
+router.patch("/profile",csrfProtection,async(req,res,next)=>{try{const data=await db.user.update({where:{id:req.auth!.userId},data:profileUpdate.parse(req.body),select:{id:true,email:true,displayName:true,emailVerifiedAt:true}});res.json({data})}catch(e){next(e)}});
+router.patch("/preferences",csrfProtection,async(req,res,next)=>{try{const input=settingsUpdate.parse(req.body),userId=req.auth!.userId;const data=await db.userSettings.upsert({where:{userId},create:{userId,...input},update:input,select:{theme:true,timezone:true,notificationsEnabled:true}});res.json({data})}catch(e){next(e)}});
+router.use((e:unknown,_req:Request,res:Response,next:NextFunction)=>{if(e instanceof ZodError)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Invalid profile or settings request."}});next(e)});
+export default router;

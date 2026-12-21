@@ -1,1 +1,17 @@
-// Planned module: focus routes. Implementation pending.
+import { Router } from "express";
+import { PrismaClient } from "@prisma/client";
+import { z,ZodError } from "zod";
+import { authenticate } from "../../middleware/authenticate.js";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { requireWorkspace } from "../../middleware/workspaceAuth.js";
+import { uuid,ParameterError } from "../../lib/params.js";
+import { transition } from "./focus.engine.js";
+import type { Request,Response,NextFunction } from "express";
+const router=Router(),prisma=new PrismaClient();
+router.get("/history",authenticate,async(req,res,next)=>{try{const data=await prisma.focusSession.findMany({where:{userId:req.auth!.userId},orderBy:{startedAt:"desc"},take:100});res.json({data})}catch(e){next(e)}});
+router.get("/statistics",authenticate,async(req,res,next)=>{try{const x=z.object({from:z.string().datetime({offset:true}),to:z.string().datetime({offset:true})}).parse(req.query);const from=new Date(x.from),to=new Date(x.to);if(to<=from)return res.status(400).json({error:{code:"INVALID_INTERVAL",message:"End must follow start"}});const result=await prisma.focusSession.aggregate({where:{userId:req.auth!.userId,status:"COMPLETED",endedAt:{gte:from,lt:to}},_sum:{elapsedSeconds:true},_count:true});res.json({from,to,completedSessions:result._count,elapsedSeconds:result._sum.elapsedSeconds??0,basis:"completed session end time"})}catch(e){next(e)}});
+router.post("/:workspaceId/start",authenticate,csrfProtection,requireWorkspace("MEMBER"),async(req,res,next)=>{try{const x=z.object({taskId:z.string().uuid(),plannedMinutes:z.number().int().min(1).max(1440)}).parse(req.body);const task=await prisma.task.findFirst({where:{id:x.taskId,workspaceId:req.workspace!.id}});if(!task)return res.status(404).json({error:{code:"TASK_NOT_FOUND",message:"Task not found"}});const now=new Date();const data=await prisma.focusSession.create({data:{userId:req.auth!.userId,taskId:x.taskId,plannedMinutes:x.plannedMinutes,startedAt:now,activeSince:now}});res.status(201).json({data})}catch(e){next(e)}});
+router.get("/:sessionId",authenticate,async(req,res,next)=>{try{const id=uuid(req.params.sessionId,"sessionId");const data=await prisma.focusSession.findFirst({where:{id,userId:req.auth!.userId}});if(!data)return res.status(404).end();res.json({data})}catch(e){next(e)}});
+router.post("/:sessionId/:action",authenticate,csrfProtection,async(req,res,next)=>{try{const id=uuid(req.params.sessionId,"sessionId"),action=z.enum(["pause","resume","complete","cancel"]).parse(req.params.action);const session=await prisma.focusSession.findFirst({where:{id,userId:req.auth!.userId}});if(!session)return res.status(404).end();const changes=transition(session.status,action,session.elapsedSeconds,session.activeSince,new Date());const updated=await prisma.focusSession.updateMany({where:{id,userId:req.auth!.userId,status:session.status,elapsedSeconds:session.elapsedSeconds,activeSince:session.activeSince},data:changes});if(!updated.count)return res.status(409).json({error:{code:"SESSION_CHANGED",message:"Session changed; retry."}});res.json({data:await prisma.focusSession.findFirst({where:{id,userId:req.auth!.userId}})})}catch(e){next(e)}});
+router.use((e:unknown,_req:Request,res:Response,next:NextFunction)=>{if(e instanceof ZodError||e instanceof ParameterError)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Invalid focus request"}});if(e instanceof Error&&(e.message==="INVALID_TRANSITION"||e.message==="MISSING_ACTIVE_TIMESTAMP"))return res.status(409).json({error:{code:e.message,message:"Focus session cannot make this transition."}});next(e)});
+export default router;

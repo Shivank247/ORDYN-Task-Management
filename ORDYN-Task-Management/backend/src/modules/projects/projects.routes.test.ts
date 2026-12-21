@@ -1,0 +1,10 @@
+import { describe,it,expect,vi } from "vitest";
+import express from "express";
+import request from "supertest";
+const mocks=vi.hoisted(()=>({findMany:vi.fn()}));
+vi.mock("@prisma/client",()=>({PrismaClient:class {project={findMany:mocks.findMany}}}));
+vi.mock("../../middleware/authenticate.js",()=>({authenticate:(_req:express.Request,_res:express.Response,next:express.NextFunction)=>next()}));
+vi.mock("../../middleware/csrf.js",()=>({csrfProtection:(_req:express.Request,_res:express.Response,next:express.NextFunction)=>next()}));
+vi.mock("../../middleware/workspaceAuth.js",()=>({requireWorkspace:()=> (req:express.Request,_res:express.Response,next:express.NextFunction)=>{req.workspace={id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",role:"MEMBER"};next()}}));
+import router from "./projects.routes.js";
+describe("project workspace isolation",()=>{it("always scopes project listing to the authorized workspace",async()=>{mocks.findMany.mockResolvedValue([]);const app=express();app.use(router);const response=await request(app).get("/");expect(response.status).toBe(200);expect(mocks.findMany).toHaveBeenCalledWith({where:{workspaceId:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}})})});

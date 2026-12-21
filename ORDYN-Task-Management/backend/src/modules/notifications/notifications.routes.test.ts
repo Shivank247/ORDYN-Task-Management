@@ -1,0 +1,11 @@
+import {beforeEach,describe,expect,it,vi} from "vitest";
+import express from "express";
+import request from "supertest";
+const mocks=vi.hoisted(()=>({findFirst:vi.fn(),findMany:vi.fn()}));
+vi.mock("@prisma/client",()=>({PrismaClient:class{notification={findFirst:mocks.findFirst,findMany:mocks.findMany}}}));
+vi.mock("../../middleware/authenticate.js",()=>({authenticate:(req:express.Request,_res:express.Response,next:express.NextFunction)=>{req.auth={userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222"};next()}}));
+vi.mock("../../middleware/csrf.js",()=>({csrfProtection:(_req:express.Request,_res:express.Response,next:express.NextFunction)=>next()}));
+vi.mock("../../realtime/events.js",()=>({publishUser:vi.fn()}));
+import router from "./notifications.routes.js";
+const app=express();app.use(router);
+describe("notification pagination",()=>{beforeEach(()=>vi.clearAllMocks());it("rejects cursors not owned by the caller",async()=>{mocks.findFirst.mockResolvedValue(null);const cursor="33333333-3333-4333-8333-333333333333";expect((await request(app).get(`/?cursor=${cursor}`)).status).toBe(400);expect(mocks.findFirst).toHaveBeenCalledWith({where:{id:cursor,userId:"11111111-1111-4111-8111-111111111111"},select:{id:true}});expect(mocks.findMany).not.toHaveBeenCalled()});it("returns a stable next cursor without exposing an extra row",async()=>{mocks.findMany.mockResolvedValue([{id:"first"},{id:"second"},{id:"extra"}]);const response=await request(app).get("/?limit=2");expect(response.status).toBe(200);expect(response.body.data).toHaveLength(2);expect(response.body.nextCursor).toBe("second");expect(mocks.findMany.mock.calls[0][0].where.userId).toBe("11111111-1111-4111-8111-111111111111")})});

@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { PrismaClient } from "@prisma/client";
+import { z } from "zod";
+import { authenticate } from "../../middleware/authenticate.js";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { requireWorkspace } from "../../middleware/workspaceAuth.js";
+import { uuid } from "../../lib/params.js";
+import { publishWorkspace } from "../../realtime/events.js";
+const prisma=new PrismaClient(),router=Router();router.use(authenticate,csrfProtection);
+const owned=async(id:string,workspaceId:string)=>prisma.task.findFirst({where:{id,workspaceId},select:{id:true}});
+router.post("/:taskId/subtasks",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId");if(!await owned(taskId,req.workspace!.id))return res.status(404).end();const x=z.object({title:z.string().trim().min(1).max(500),position:z.number().int().min(0).optional()}).parse(req.body);const position=x.position??await prisma.subtask.count({where:{taskId}});const data=await prisma.subtask.create({data:{taskId,title:x.title,position}});void publishWorkspace(req.workspace!.id,"subtask:created",{taskId,subtaskId:data.id});res.status(201).json({data})}catch(e){next(e)}});
+router.patch("/:taskId/subtasks/:subtaskId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId"),id=uuid(req.params.subtaskId,"subtaskId");if(!await owned(taskId,req.workspace!.id))return res.status(404).end();const x=z.object({title:z.string().trim().min(1).max(500).optional(),completed:z.boolean().optional()}).parse(req.body);const r=await prisma.subtask.updateMany({where:{id,taskId},data:x});if(r.count)void publishWorkspace(req.workspace!.id,"subtask:updated",{taskId,subtaskId:id});res.status(r.count?204:404).end()}catch(e){next(e)}});
+router.delete("/:taskId/subtasks/:subtaskId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId"),id=uuid(req.params.subtaskId,"subtaskId");if(!await owned(taskId,req.workspace!.id))return res.status(404).end();const r=await prisma.subtask.deleteMany({where:{id,taskId}});if(r.count)void publishWorkspace(req.workspace!.id,"subtask:deleted",{taskId,subtaskId:id});res.status(r.count?204:404).end()}catch(e){next(e)}});
+router.put("/:taskId/subtasks/reorder",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId");if(!await owned(taskId,req.workspace!.id))return res.status(404).end();const ids=z.object({ids:z.array(z.string().uuid()).min(1)}).parse(req.body).ids;await prisma.$transaction(ids.map((id,position)=>prisma.subtask.updateMany({where:{id,taskId},data:{position}})));void publishWorkspace(req.workspace!.id,"subtask:reordered",{taskId});res.status(204).end()}catch(e){next(e)}});export default router;

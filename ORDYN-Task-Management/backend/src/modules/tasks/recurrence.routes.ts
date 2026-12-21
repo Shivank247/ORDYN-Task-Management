@@ -1,0 +1,14 @@
+import { Router } from "express";
+import { PrismaClient } from "@prisma/client";
+import { z,ZodError } from "zod";
+import type { Request,Response,NextFunction } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { requireWorkspace } from "../../middleware/workspaceAuth.js";
+import { uuid,ParameterError } from "../../lib/params.js";
+import { parseRule,nextOccurrence } from "./recurrence.service.js";
+const router=Router(),db=new PrismaClient();
+router.get("/:workspaceId/:taskId",authenticate,requireWorkspace(),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId");const task=await db.task.findFirst({where:{id:taskId,workspaceId:req.workspace!.id},select:{recurrence:true}});if(!task)return res.status(404).end();res.json({data:task.recurrence})}catch(e){next(e)}});
+router.put("/:workspaceId/:taskId",authenticate,csrfProtection,requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId");const x=z.object({rrule:z.string().max(100),timezone:z.string().max(100),nextOccurrenceAt:z.string().datetime({offset:true})}).parse(req.body);const task=await db.task.findFirst({where:{id:taskId,workspaceId:req.workspace!.id}});if(!task)return res.status(404).end();const rule=parseRule(x.rrule);nextOccurrence(new Date(x.nextOccurrenceAt),rule,x.timezone);const data=await db.taskRecurrence.upsert({where:{taskId},create:{taskId,rrule:x.rrule,timezone:x.timezone,nextOccurrenceAt:new Date(x.nextOccurrenceAt)},update:{rrule:x.rrule,timezone:x.timezone,nextOccurrenceAt:new Date(x.nextOccurrenceAt)}});res.json({data})}catch(e){if(e instanceof RangeError||(e instanceof Error&&/recurrence|daylight-saving/i.test(e.message)))return res.status(400).json({error:{code:"INVALID_RECURRENCE",message:"Invalid rule, time zone, or occurrence."}});next(e)}});
+router.delete("/:workspaceId/:taskId",authenticate,csrfProtection,requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId");const deleted=await db.taskRecurrence.deleteMany({where:{taskId,task:{workspaceId:req.workspace!.id}}});res.status(deleted.count?204:404).end()}catch(e){next(e)}});
+router.use((e:unknown,_req:Request,res:Response,next:NextFunction)=>{if(e instanceof ZodError||e instanceof ParameterError)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Invalid recurrence request"}});next(e)});export default router;

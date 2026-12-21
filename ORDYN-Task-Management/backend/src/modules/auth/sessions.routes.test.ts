@@ -1,0 +1,11 @@
+import {describe,it,expect,vi,beforeEach} from "vitest";
+import express from "express";
+import request from "supertest";
+const mocks=vi.hoisted(()=>({findMany:vi.fn(),deleteMany:vi.fn(),disconnect:vi.fn()}));
+vi.mock("@prisma/client",()=>({PrismaClient:class{session={findMany:mocks.findMany,deleteMany:mocks.deleteMany}}}));
+vi.mock("../../middleware/authenticate.js",()=>({authenticate:(req:express.Request,_res:express.Response,next:express.NextFunction)=>{req.auth={userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222"};next()}}));
+vi.mock("../../middleware/csrf.js",()=>({csrfProtection:(_req:express.Request,_res:express.Response,next:express.NextFunction)=>next(),issueCsrfToken:()=>"token"}));
+vi.mock("../../realtime/events.js",()=>({disconnectSession:mocks.disconnect,disconnectUser:vi.fn()}));
+import router from "./auth.routes.js";
+const app=express();app.use(express.json(),router);
+describe("session management routes",()=>{beforeEach(()=>vi.clearAllMocks());it("lists only the caller's sessions without token hashes",async()=>{mocks.findMany.mockResolvedValue([{id:"22222222-2222-4222-8222-222222222222",createdAt:new Date("2026-01-01"),expiresAt:new Date("2027-01-01")}]);const response=await request(app).get("/sessions");expect(response.status).toBe(200);expect(response.body.data[0].current).toBe(true);expect(response.body.data[0]).not.toHaveProperty("tokenHash");expect(mocks.findMany.mock.calls[0][0].where.userId).toBe("11111111-1111-4111-8111-111111111111");expect(mocks.findMany.mock.calls[0][0].select).not.toHaveProperty("tokenHash")});it("scopes revocation to the caller and does not disconnect an absent session",async()=>{mocks.deleteMany.mockResolvedValue({count:0});const id="33333333-3333-4333-8333-333333333333";expect((await request(app).delete(`/sessions/${id}`)).status).toBe(404);expect(mocks.deleteMany).toHaveBeenCalledWith({where:{id,userId:"11111111-1111-4111-8111-111111111111"}});expect(mocks.disconnect).not.toHaveBeenCalled()});it("rejects invalid session identifiers",async()=>{expect((await request(app).delete("/sessions/not-a-uuid")).status).toBe(400);expect(mocks.deleteMany).not.toHaveBeenCalled()})});

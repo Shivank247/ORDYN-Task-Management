@@ -1,0 +1,3 @@
+import { describe,it,expect } from "vitest";
+import { reminderType,shouldNotify } from "./reminders.policy.js";
+describe("reminder policy",()=>{it("distinguishes overdue from due",()=>{const now=new Date("2026-01-02T00:00:00Z");expect(reminderType(new Date("2026-01-01T00:00:00Z"),now)).toBe("TASK_OVERDUE");expect(reminderType(now,now)).toBe("TASK_DUE")});it("honors membership, preference and task status",()=>{expect(shouldNotify(true,true,"TODO")).toBe(true);expect(shouldNotify(false,true,"TODO")).toBe(false);expect(shouldNotify(true,false,"TODO")).toBe(false);expect(shouldNotify(true,true,"COMPLETED")).toBe(false)})});

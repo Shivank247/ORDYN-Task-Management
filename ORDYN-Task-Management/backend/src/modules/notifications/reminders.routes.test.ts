@@ -1,0 +1,11 @@
+import {beforeEach,describe,expect,it,vi} from "vitest";
+import express from "express";
+import request from "supertest";
+const mocks=vi.hoisted(()=>({task:vi.fn(),findMany:vi.fn(),upsert:vi.fn(),remove:vi.fn()}));
+vi.mock("@prisma/client",()=>({PrismaClient:class{task={findFirst:mocks.task};reminder={findMany:mocks.findMany,upsert:mocks.upsert,deleteMany:mocks.remove}}}));
+vi.mock("../../middleware/authenticate.js",()=>({authenticate:(req:express.Request,_res:express.Response,next:express.NextFunction)=>{req.auth={userId:"11111111-1111-4111-8111-111111111111",sessionId:"22222222-2222-4222-8222-222222222222"};next()}}));
+vi.mock("../../middleware/csrf.js",()=>({csrfProtection:(_req:express.Request,_res:express.Response,next:express.NextFunction)=>next()}));
+vi.mock("../../middleware/workspaceAuth.js",()=>({requireWorkspace:()=> (req:express.Request,_res:express.Response,next:express.NextFunction)=>{req.workspace={id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",role:"MEMBER"};next()}}));
+import router from "./reminders.routes.js";
+const app=express();app.use(express.json(),router);const workspace="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",task="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+describe("task reminders",()=>{beforeEach(()=>vi.clearAllMocks());it("rejects tasks outside the authorized workspace",async()=>{mocks.task.mockResolvedValue(null);const response=await request(app).post(`/${workspace}/${task}`).send({remindAt:"2099-01-01T00:00:00.000Z"});expect(response.status).toBe(404);expect(mocks.task).toHaveBeenCalledWith({where:{id:task,workspaceId:workspace},select:{id:true}});expect(mocks.upsert).not.toHaveBeenCalled()});it("scopes deletion to the caller and workspace",async()=>{mocks.remove.mockResolvedValue({count:0});const id="cccccccc-cccc-4ccc-8ccc-cccccccccccc";expect((await request(app).delete(`/${workspace}/${task}/${id}`)).status).toBe(404);expect(mocks.remove.mock.calls[0][0].where).toMatchObject({id,taskId:task,userId:"11111111-1111-4111-8111-111111111111",task:{workspaceId:workspace}})});it("rejects past reminder times",async()=>{expect((await request(app).post(`/${workspace}/${task}`).send({remindAt:"2000-01-01T00:00:00.000Z"})).status).toBe(400);expect(mocks.upsert).not.toHaveBeenCalled()})});

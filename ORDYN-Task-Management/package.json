@@ -1,9 +1,9 @@
 {
-  "name": "axion-task-management",
+  "name": "ordyn-task-management",
   "private": true,
   "workspaces": [
     "frontend",
     "backend"
   ],
-  "description": "AXION \u2014 Task Management Application (structure-only scaffold)"
+  "description": "ORDYN — Intelligent Task & Productivity Management Platform"
 }

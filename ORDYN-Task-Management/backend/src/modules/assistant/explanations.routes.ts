@@ -1,0 +1,13 @@
+import { Router } from "express";
+import { PrismaClient } from "@prisma/client";
+import { authenticate } from "../../middleware/authenticate.js";
+import { requireWorkspace } from "../../middleware/workspaceAuth.js";
+import { prioritize } from "../planner/prioritization.engine.js";
+import { taskHealth } from "../planner/task-health.engine.js";
+import { z } from "zod";
+import { csrfProtection } from "../../middleware/csrf.js";
+import { classifyIntent } from "./intent.js";
+import { planningClarification } from "./clarification.js";
+const router=Router(),db=new PrismaClient();
+router.post("/:workspaceId/ask",authenticate,csrfProtection,requireWorkspace(),async(req,res,next)=>{try{const parsed=z.object({text:z.string().trim().min(1).max(4000)}).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Invalid assistant request"}});const intent=classifyIntent(parsed.data.text);if(intent==="unknown")return res.json({intent,clarification:"Please ask about priority, blocked tasks, health, dependencies, or planning."});if(["planning","recovery","conflicts"].includes(intent))return res.json(planningClarification(intent));const tasks=await db.task.findMany({where:{workspaceId:req.workspace!.id},include:{incoming:{include:{predecessor:{select:{id:true,status:true}}}},outgoing:{select:{successorId:true}}}});const enriched=tasks.map(t=>({...t,blocked:t.incoming.some(e=>e.predecessor.status!=="COMPLETED"),downstreamCount:t.outgoing.length}));const now=new Date();res.json({intent,recommendations:prioritize(enriched,now),health:enriched.map(t=>({taskId:t.id,warnings:taskHealth(t,now),prerequisites:t.incoming.filter(e=>e.predecessor.status!=="COMPLETED").map(e=>e.predecessor.id)})).filter(t=>t.warnings.length||t.prerequisites.length),confirmationRequired:true})}catch(e){next(e)}});
+router.get("/:workspaceId/explanations",authenticate,requireWorkspace(),async(req,res,next)=>{try{const tasks=await db.task.findMany({where:{workspaceId:req.workspace!.id},include:{incoming:{include:{predecessor:{select:{status:true}}}},outgoing:{select:{successorId:true}}}});const enriched=tasks.map(task=>({...task,blocked:task.incoming.some(edge=>edge.predecessor.status!=="COMPLETED"),downstreamCount:task.outgoing.length}));const now=new Date();res.json({source:"deterministic",recommendations:prioritize(enriched,now),health:enriched.map(task=>({taskId:task.id,warnings:taskHealth(task,now)})).filter(x=>x.warnings.length),planning:"Supply a working interval to the planning preview endpoint for conflict and recovery suggestions."})}catch(e){next(e)}});export default router;

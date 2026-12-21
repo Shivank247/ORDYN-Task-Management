@@ -1,1 +1,4 @@
-// Planned module: dependencies service. Implementation pending.
+export type Edge={predecessorId:string;successorId:string};
+/** True when adding from -> to would create a directed cycle. */
+export function createsCycle(edges:readonly Edge[],from:string,to:string):boolean { if(from===to)return true; const graph=new Map<string,string[]>(); for(const edge of edges){const list=graph.get(edge.predecessorId)??[];list.push(edge.successorId);graph.set(edge.predecessorId,list);} const seen=new Set<string>(),walk=(node:string):boolean=>{if(node===from)return true;if(seen.has(node))return false;seen.add(node);return (graph.get(node)??[]).some(walk)};return walk(to); }
+export function dependencyChains(edges:readonly Edge[],start:string):string[][] { const graph=new Map<string,string[]>();edges.forEach(e=>graph.set(e.predecessorId,[...(graph.get(e.predecessorId)??[]),e.successorId]));const visit=(id:string,path:string[]):string[][]=>{const next=graph.get(id)??[];return next.length?next.flatMap(n=>visit(n,[...path,n])):[path]};return visit(start,[start]); }

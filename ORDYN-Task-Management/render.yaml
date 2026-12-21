@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: ordyn-api
+    runtime: node
+    buildCommand: npm ci --include=dev && npm run prisma:generate -w @ordyn/backend && npm run build -w @ordyn/backend
+    startCommand: npm run start -w @ordyn/backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: RECURRING_TASKS_ENABLED
+        value: "false"
+      - key: REMINDERS_ENABLED
+        value: "false"

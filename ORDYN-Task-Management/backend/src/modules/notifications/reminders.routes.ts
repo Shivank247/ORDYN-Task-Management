@@ -1,0 +1,14 @@
+import {Router,type Request,type Response,type NextFunction} from "express";
+import {PrismaClient} from "@prisma/client";
+import {z,ZodError} from "zod";
+import {authenticate} from "../../middleware/authenticate.js";
+import {csrfProtection} from "../../middleware/csrf.js";
+import {requireWorkspace} from "../../middleware/workspaceAuth.js";
+import {uuid,ParameterError} from "../../lib/params.js";
+const router=Router(),db=new PrismaClient();
+router.use(authenticate,csrfProtection);
+router.get("/:workspaceId/:taskId",requireWorkspace(),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId"),userId=req.auth!.userId;const task=await db.task.findFirst({where:{id:taskId,workspaceId:req.workspace!.id},select:{id:true}});if(!task)return res.status(404).end();const data=await db.reminder.findMany({where:{taskId,userId},select:{id:true,remindAt:true,sentAt:true},orderBy:{remindAt:"asc"}});res.json({data})}catch(e){next(e)}});
+router.post("/:workspaceId/:taskId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId"),userId=req.auth!.userId,input=z.object({remindAt:z.string().datetime({offset:true})}).strict().parse(req.body),remindAt=new Date(input.remindAt);if(remindAt<=new Date())return res.status(400).json({error:{code:"INVALID_REMINDER",message:"Choose a future reminder time."}});const task=await db.task.findFirst({where:{id:taskId,workspaceId:req.workspace!.id},select:{id:true}});if(!task)return res.status(404).end();const data=await db.reminder.upsert({where:{taskId_userId_remindAt:{taskId,userId,remindAt}},create:{taskId,userId,remindAt},update:{},select:{id:true,remindAt:true,sentAt:true}});res.status(201).json({data})}catch(e){next(e)}});
+router.delete("/:workspaceId/:taskId/:reminderId",requireWorkspace("MEMBER"),async(req,res,next)=>{try{const taskId=uuid(req.params.taskId,"taskId"),id=uuid(req.params.reminderId,"reminderId");const result=await db.reminder.deleteMany({where:{id,taskId,userId:req.auth!.userId,task:{workspaceId:req.workspace!.id}}});res.status(result.count?204:404).end()}catch(e){next(e)}});
+router.use((e:unknown,_req:Request,res:Response,next:NextFunction)=>{if(e instanceof ZodError||e instanceof ParameterError)return res.status(400).json({error:{code:"VALIDATION_ERROR",message:"Invalid reminder request."}});next(e)});
+export default router;

@@ -1,0 +1,2 @@
+import { describe,it,expect } from "vitest";import { planningClarification } from "./clarification.js";
+describe("planning clarification",()=>{it("requests working hours without inventing an action",()=>{const result=planningClarification("planning");expect(result.requiredClarification.fields).toEqual(["startsAt","endsAt"]);expect(result.proposedActions).toEqual([]);expect(result.recommendations).toEqual([])})});

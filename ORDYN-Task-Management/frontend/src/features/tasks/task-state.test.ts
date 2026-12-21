@@ -1,0 +1,5 @@
+import {describe,it,expect} from "vitest";
+import {isCurrentResult,pageCount,localDateTime,isoDateTime,dependencyOptions} from "./task-state";
+describe("task workspace state",()=>{it("rejects responses from an older request or workspace",()=>{expect(isCurrentResult(1,2,"one","one")).toBe(false);expect(isCurrentResult(2,2,"one","two")).toBe(false);expect(isCurrentResult(2,2,"two","two")).toBe(true)});it("counts empty, partial and full pages",()=>{expect(pageCount(0,20)).toBe(1);expect(pageCount(20,20)).toBe(1);expect(pageCount(21,20)).toBe(2)})});
+describe("task date fields",()=>{it("round trips local minute precision",()=>{const local="2026-05-01T09:30";expect(localDateTime(isoDateTime(local))).toBe(local)});it("accepts empty values and rejects invalid dates",()=>{expect(isoDateTime("")).toBeNull();expect(()=>isoDateTime("not-a-date")).toThrow()})});
+describe("dependency options",()=>{it("excludes the task and existing prerequisites without hiding unrelated edges",()=>{const nodes=[{id:"a"},{id:"b"},{id:"c"}];expect(dependencyOptions(nodes,[{predecessorId:"b",successorId:"a"},{predecessorId:"c",successorId:"b"}],"a")).toEqual([{id:"c"}])})});

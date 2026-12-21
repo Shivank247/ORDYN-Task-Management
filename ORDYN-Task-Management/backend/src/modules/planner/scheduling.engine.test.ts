@@ -1,0 +1,2 @@
+import { describe,it,expect } from "vitest";import { capacity,overlap } from "./scheduling.engine.js";
+describe("schedule capacity",()=>{const d=(n:number)=>new Date(Date.UTC(2026,0,1,n));it("merges overlapping blocks when calculating capacity",()=>expect(capacity({start:d(9),end:d(17)},[{start:d(10),end:d(12)},{start:d(11),end:d(13)}]).remainingMinutes).toBe(300));it("allows adjacent blocks",()=>expect(overlap({start:d(9),end:d(10)},{start:d(10),end:d(11)})).toBe(false));});

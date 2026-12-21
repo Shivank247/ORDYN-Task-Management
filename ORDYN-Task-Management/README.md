@@ -1,31 +1,28 @@
-# AXION — Task Management Application
+# ORDYN — Intelligent Task & Productivity Management Platform
 
-A planned full-stack task management and productivity platform.
+ORDYN is a full-stack task, productivity and collaboration application developed by Shivank. The React/Vite frontend uses the Orbit × Prism identity; the Express backend uses PostgreSQL, Prisma, cookie sessions, CSRF protection and workspace-scoped authorization.
 
-## About this ZIP
+**Release status: not ready for public deployment.** The repository contains working source for authentication, workspaces, tasks, board, calendar, planning, focus, collaboration, notifications and settings, but important requirements and integration verification remain incomplete. See `docs/IMPLEMENTATION_STATUS.md` for the current release checklist and actual test results.
 
-This is the final proposed **folder structure only**, not a runnable application. Source files and documentation marked “Implementation pending” are placeholders. Package manifests intentionally have no dependencies or scripts yet. No real credentials, user data, demo records or dependencies are bundled.
+## Local development
 
-## Planned stack
-React, Vite, TypeScript, Tailwind CSS, shadcn/ui, Framer Motion, Node.js, Express, PostgreSQL (Neon), Prisma, JWT with secure HTTP-only cookies, Socket.IO, Zustand, TanStack Query, Axios, Recharts, dnd-kit, Zod, Vitest, Supertest and Playwright. Optional AI API, browser push and voice input are separate modules. Planned deployment: Vercel (frontend), Render (backend), Neon (database); confirm hosting limits before deployment.
+From this directory, install dependencies with `npm ci`. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, set local values without committing credentials, and configure an authorized PostgreSQL database. In separate terminals run:
 
-## Layout
-- `frontend/`: responsive client, layouts, shared UI, feature-based pages, API clients and local state.
-- `backend/`: API, domain services, authorization, validation, real-time events and background jobs.
-- `database/`: single Prisma schema and migration history.
-- `docs/`: architecture, requirements, contracts, security, testing and deployment plan.
-- `tests/`: end-to-end tests and test-only fixtures.
-- `scripts/`: future setup and maintenance utilities.
-- `.github/workflows/`: future CI checks.
+```powershell
+npm run dev -w @ordyn/backend
+npm run dev -w @ordyn/frontend
+```
 
-## Build order
-1. Finalize requirements, database schema, API contract and UI design.
-2. Set up the two npm workspaces, environment validation and database.
-3. Implement authentication, workspace authorization and task CRUD.
-4. Build list, board, calendar and timeline views.
-5. Add collaboration, assignments, notifications and real-time updates.
-6. Implement prioritization, planning, deadline collision, dependency and health engines; extend with optional AI and voice.
-7. Implement focus sessions, analytics, responsive layouts and accessibility.
-8. Test, audit, document and deploy.
+Use the backend workspace environment for Prisma commands; the single schema is `database/prisma/schema.prisma`. Do not reset the application database. See `docs/DATABASE_SCHEMA.md` for migration steps and `docs/TEST_PLAN.md` for isolated test database requirements. SMTP is required for real verification and password-reset mail. Recurrence and reminder processing require explicitly enabled workers. Attachments require a private durable storage mount in production; see `docs/DEPLOYMENT.md`.
 
-Never treat scaffolding as a completed app. Configure environment variables locally and do not commit secrets.
+## Verification
+
+```powershell
+npm run build -w @ordyn/backend
+npm test -w @ordyn/backend
+npm run typecheck -w @ordyn/frontend
+npm test -w @ordyn/frontend
+npm run build -w @ordyn/frontend
+```
+
+Backend integration tests must use a separately authorized test database. Unit tests and public-page inspection do not establish production readiness. See `docs/DEPLOYMENT.md` for staging configuration, cookie/origin constraints and release blockers; do not deploy without explicit approval.

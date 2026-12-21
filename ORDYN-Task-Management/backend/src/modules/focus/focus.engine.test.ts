@@ -1,0 +1,2 @@
+import { describe,it,expect } from "vitest";import { transition } from "./focus.engine.js";
+describe("focus transitions",()=>{it("accumulates server elapsed time on pause",()=>expect(transition("ACTIVE","pause",12,new Date("2026-01-01T00:00:00Z"),new Date("2026-01-01T00:01:00Z")).elapsedSeconds).toBe(72));it("does not count paused time on resume",()=>expect(transition("PAUSED","resume",72,null,new Date()).elapsedSeconds).toBe(72));it("rejects resuming finished sessions",()=>expect(()=>transition("COMPLETED","resume",0,null,new Date())).toThrow("INVALID_TRANSITION"))});

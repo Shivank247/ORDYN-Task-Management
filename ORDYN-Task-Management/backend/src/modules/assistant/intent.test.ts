@@ -1,0 +1,2 @@
+import {describe,it,expect} from "vitest";import {classifyIntent} from "./intent.js";
+describe("assistant intent",()=>{it("classifies recovery before generic planning",()=>expect(classifyIntent("help me recover my missed schedule")).toBe("recovery"));it("asks for clarification on unsupported requests",()=>expect(classifyIntent("hello there")).toBe("unknown"));it("recognizes dependency questions",()=>expect(classifyIntent("which dependencies come first?")).toBe("dependencies"))});
