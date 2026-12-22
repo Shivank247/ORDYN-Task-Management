@@ -1,5 +1,25 @@
 # ORDYN implementation status
 
+## Browser and socket coverage continuation — NOT READY FOR DEPLOYMENT
+
+- Expanded intercepted Playwright smoke tests to check unauthenticated access to tasks, board, calendar and settings at desktop and mobile widths. All 12 browser tests passed in Microsoft Edge. These routes use mocked API responses and do not establish authenticated integration or full accessibility coverage.
+- Added a local Socket.IO transport test confirming that a session revoked after connection cannot subscribe to a workspace. The full backend suite passed **87 tests, 8 skipped**; persistence is mocked for socket transport tests and database-backed behavior remains unverified. Backend build passed.
+- No application data or migrations were modified. Frontend unit tests, frontend production build and dependency audits were not rerun in this continuation; previous results appear below. The Prisma dependency findings, isolated database testing, authenticated browser journeys, persistent storage verification and other release gaps remain open.
+
+## Release verification continuation — NOT READY FOR DEPLOYMENT
+
+- Added a real local Socket.IO transport test confirming that an already-connected client whose session is revoked is disconnected before a private notification is delivered. Persistence is mocked; the targeted socket suite passed all 3 tests. Database-backed socket and authenticated browser journeys remain unverified until an isolated test database and test accounts are configured.
+- Backend build and the existing full backend suite passed (85 passed, 8 skipped; this run preceded the added socket test). The updated socket test file passed separately. Frontend typecheck, 42 unit tests and production build passed. The initial sandboxed frontend test/build attempts failed because Vite could not read its configuration; both passed when rerun outside the sandbox. Browser smoke tests were not rerun in this continuation.
+- No application data or migrations were changed. Release blockers listed in the following checkpoint, including the four previously reported Prisma-chain audit findings, isolated database and browser verification, persistent storage validation and remaining product gaps, remain open. Dependency audits were not rerun in this continuation.
+
+## Browser and socket verification continuation — NOT READY FOR DEPLOYMENT
+
+- Added real local Socket.IO transport tests with mocked persistence. They exercise cookie JWT authentication, origin rejection, workspace authorization, private notification delivery, membership revocation and immediate session disconnection. Both tests passed; these tests do not verify real database transactions, concurrent delivery, multi-process behavior or durable publication.
+- Prepared an additional guarded database-backed socket scenario in `backend/tests/api.integration.test.ts`: it connects with an actual test session, joins a workspace, observes a committed task creation and checks logout disconnection. It was not run: `TEST_DATABASE_URL` is not configured. The isolated database guard and fixture cleanup restrictions remain in force.
+- Added Playwright public-route smoke tests with API responses intercepted and the API endpoint pinned to localhost. Desktop (1440 px) and mobile (360 px) tests cover landing navigation, registration validation, login failure/input preservation and protected-route redirect. **6 tests passed** using installed Microsoft Edge. They do not verify an authenticated user journey, real backend integration, all routes or full accessibility.
+- Verification: backend build passed; **85 backend tests passed and 8 skipped** (seven require isolated PostgreSQL, one POSIX-only permission check is skipped on Windows). Frontend typecheck and build passed; **42 frontend tests passed**. Full and production audits each reported **four high findings** in the Prisma tooling chain; no breaking Prisma upgrade was performed. No application database operations or migrations were performed.
+- Release blockers remain: the unresolved audit findings; execution of isolated database, authenticated browser and real socket integration tests; complete responsive/accessibility review and remaining product gaps; real durable storage and recovery validation; and staging verification of SMTP, workers, cookie behavior and multi-instance realtime. `TEST_PLAN.md` provides the safe test setup and distinguishes simulated from real service coverage.
+
 ## Release safety and isolated testing continuation — NOT READY FOR DEPLOYMENT
 
 - Added production startup checks for a sufficiently long JWT secret, PostgreSQL connection URLs and an exact HTTPS client origin. Unexpected server errors no longer print the underlying error object. These checks do not replace a staging security review.

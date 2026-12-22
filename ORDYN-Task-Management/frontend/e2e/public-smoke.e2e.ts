@@ -31,8 +31,8 @@ test("failed login preserves user input and displays the API error", async ({ pa
   await expect(page.getByLabel("Password")).toHaveValue("incorrect-password");
 });
 
-test("unauthenticated users cannot open protected routes", async ({ page }) => {
-  await page.goto("/app/tasks");
+for (const path of ["/app/tasks", "/app/board", "/app/calendar", "/app/settings"]) test(`unauthenticated users cannot open ${path}`, async ({ page }) => {
+  await page.goto(path);
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
 });

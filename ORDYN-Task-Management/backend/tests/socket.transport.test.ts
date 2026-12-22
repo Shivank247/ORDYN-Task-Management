@@ -70,6 +70,37 @@ describe("authenticated Socket.IO transport with mocked persistence", () => {
     await expect(connected(forbidden)).rejects.toThrow();
   });
 
+  it("revalidates a revoked session before delivering a personal event", async () => {
+    const revokedUser = randomUUID(), revokedSession = randomUUID();
+    state.sessions.add(`${revokedSession}:${revokedUser}`);
+    const socket = connect(signAccessToken(revokedUser, revokedSession));
+    await connected(socket);
+    let deliveries = 0;
+    socket.on("notification:created", () => deliveries++);
+    state.sessions.delete(`${revokedSession}:${revokedUser}`);
+    const disconnected = new Promise<void>(resolve => socket.once("disconnect", () => resolve()));
+    await publishUser(revokedUser, "notification:created", { notificationId: "private" });
+    await disconnected;
+    expect(deliveries).toBe(0);
+    expect(socket.connected).toBe(false);
+  });
+
+  it("rejects a workspace subscription after session revocation", async () => {
+    const revokedUser = randomUUID(), revokedSession = randomUUID();
+    state.sessions.add(`${revokedSession}:${revokedUser}`);
+    state.members.add(`${workspace}:${revokedUser}`);
+    const socket = connect(signAccessToken(revokedUser, revokedSession));
+    await connected(socket);
+    state.sessions.delete(`${revokedSession}:${revokedUser}`);
+    const result = await Promise.race([
+      join(socket, workspace).catch(() => ({ ok: false })),
+      new Promise<{ ok: boolean }>(resolve => socket.once("disconnect", () => resolve({ ok: false }))),
+    ]);
+    expect(result.ok).toBe(false);
+    expect((await server.in(`workspace:${workspace}`).fetchSockets()).length).toBe(0);
+    state.members.delete(`${workspace}:${revokedUser}`);
+  });
+
   it("scopes workspace and personal events and enforces membership revocation", async () => {
     const member = connect(signAccessToken(user, sid)), outsider = connect(signAccessToken(other, otherSid));
     await Promise.all([connected(member), connected(outsider)]);
